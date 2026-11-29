@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Work+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import 'tailwindcss';
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: #0c0c0a;
+  color: #f0ead8;
+  font-family: 'Work Sans', sans-serif;
+}
+
+* {
+  scrollbar-width: none;
+  box-sizing: border-box;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+::placeholder {
+  color: #3a362f;
+}
+
+input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px #0c0c0a inset;
+  -webkit-text-fill-color: #f0ead8;
+}

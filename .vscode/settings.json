@@ -1,0 +1,25 @@
+{
+  "files.exclude": {
+    "**/.figma": true,
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/.git": true,
+    "**/.gitattributes": true,
+    "**/.gitignore": true,
+    "**/.mise.toml": true,
+    "**/AGENTS.md": true,
+    "**/CLAUDE.md": true,
+    "**/src": true,
+    "**/tsconfig.json": true,
+    "**/vite.config.ts": true,
+    "**/package-lock.json": true,
+    "**/pnpm-lock.yaml": true
+  },
+  "search.exclude": {
+    "**/.figma": true,
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/src": true
+  },
+  "explorer.excludeGitIgnore": true
+}
