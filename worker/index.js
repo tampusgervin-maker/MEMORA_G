@@ -462,6 +462,10 @@ function landingPage() {
           <p class="hero-tagline-copy">
             Capture ideas. Organize your thoughts. Keep moving forward.
           </p>
+          <p class="hero-tagline-badge">
+            <span class="hero-tagline-dot" aria-hidden="true"></span>
+            Private access
+          </p>
         </div>
       </section>
 
