@@ -14,7 +14,7 @@ async function requestNotes(action, payload) {
     headers: {},
   };
 
-  let url = "notes-api.php";
+  let url = "/api/notes";
   if (isRead) {
     url += `?action=${encodeURIComponent(action)}`;
   } else {
@@ -79,7 +79,7 @@ async function migrateLegacyNotes(userId) {
 
 function redirectIfUnauthorized(expectedRole) {
   if (document.body.dataset.authRole !== expectedRole) {
-    window.location.href = "login.php";
+    window.location.href = "/login";
     return true;
   }
   return false;
@@ -381,10 +381,35 @@ function initAdminDashboard() {
     });
 }
 
+function initPasswordToggles() {
+  document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    const fieldId = button.getAttribute("aria-controls");
+    const input = fieldId ? document.getElementById(fieldId) : null;
+    if (!input) return;
+
+    button.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.setAttribute("aria-pressed", String(show));
+      const label = show ? "Hide password" : "Show password";
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
+
+      input.focus({ preventScroll: true });
+      if (typeof input.setSelectionRange === "function") {
+        const end = input.value.length;
+        input.setSelectionRange(end, end);
+      }
+    });
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  const page = window.location.pathname.split("/").pop();
-  if (page === "notes-dashboard.php") {
+  initPasswordToggles();
+
+  const page = document.body.dataset.page;
+  if (page === "notes") {
     initNotesDashboard();
   }
-  if (page === "admin-dashboard.php") initAdminDashboard();
+  if (page === "admin") initAdminDashboard();
 });
