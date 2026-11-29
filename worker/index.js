@@ -457,19 +457,11 @@ function landingPage() {
           <a class="btn btn-secondary" href="/login">Sign in</a>
         </div>
 
-        <div class="stats">
-          <div>
-            <div class="stat-value">12k+</div>
-            <div class="stat-label">saved notes</div>
-          </div>
-          <div>
-            <div class="stat-value">4.9/5</div>
-            <div class="stat-label">happy writers</div>
-          </div>
-          <div>
-            <div class="stat-value">24/7</div>
-            <div class="stat-label">private access</div>
-          </div>
+        <div class="hero-tagline">
+          <p class="hero-tagline-title">Your thoughts, all in one place.</p>
+          <p class="hero-tagline-copy">
+            Capture ideas. Organize your thoughts. Keep moving forward.
+          </p>
         </div>
       </section>
 
