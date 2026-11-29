@@ -101,6 +101,7 @@ function initNotesDashboard() {
   const logoutLink = document.querySelector(".logout-btn");
 
   const notes = [];
+  const createdNotes = new Map();
   let selectedNoteId = null;
   let isLoaded = false;
   let isBusy = false;
@@ -114,6 +115,63 @@ function initNotesDashboard() {
 
   function selectedNote() {
     return notes.find((note) => String(note.id) === String(selectedNoteId)) || null;
+  }
+
+  /* A new note starts as a blank "New note" row. If the user leaves it without
+     typing anything, remove it instead of leaving an empty note behind. Only
+     notes created in this page session are eligible, so notes that already hold
+     saved content are never touched. Blank means no visible characters: spaces
+     and blank lines count as empty. */
+  function isBlankNewNote(note) {
+    if (!note) return false;
+    const created = createdNotes.get(String(note.id));
+    if (!created) return false;
+    if (String(note.body ?? "").trim() !== "") return false;
+
+    const title = String(note.title ?? "").trim();
+    if (title === "") return true;
+    return (
+      title === String(created.title ?? "").trim() && String(created.body ?? "").trim() === ""
+    );
+  }
+
+  async function discardBlankNote(note) {
+    if (!isBlankNewNote(note)) return false;
+
+    const noteId = note.id;
+    createdNotes.delete(String(noteId));
+    clearTimeout(saveTimer);
+    isDirty = false;
+
+    const index = notes.findIndex((item) => String(item.id) === String(noteId));
+    if (index !== -1) notes.splice(index, 1);
+    if (String(selectedNoteId) === String(noteId)) selectedNoteId = notes[0]?.id ?? null;
+    renderAll();
+
+    try {
+      await saveQueue.catch(() => {});
+      await requestNotes("delete", { id: noteId });
+    } catch {
+      /* The empty note is already gone from the list; cleanup failures stay silent. */
+    }
+    return true;
+  }
+
+  function discardBlankNoteOnUnload() {
+    const note = selectedNote();
+    if (!isBlankNewNote(note)) return;
+
+    createdNotes.delete(String(note.id));
+    fetch("/api/notes", {
+      method: "POST",
+      keepalive: true,
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": document.body.dataset.csrfToken,
+      },
+      body: JSON.stringify({ action: "delete", id: note.id }),
+    }).catch(() => {});
   }
 
   function updateControls() {
@@ -156,7 +214,12 @@ function initNotesDashboard() {
       button.addEventListener("click", async () => {
         if (String(note.id) === String(selectedNoteId)) return;
         try {
-          await flushNoteSave();
+          const current = selectedNote();
+          if (current && String(current.id) !== String(note.id) && isBlankNewNote(current)) {
+            await discardBlankNote(current);
+          } else {
+            await flushNoteSave();
+          }
           selectedNoteId = note.id;
           renderAll();
           showNoteMessage(message, "");
@@ -308,9 +371,15 @@ function initNotesDashboard() {
       isBusy = true;
       updateControls();
       try {
-        await flushNoteSave();
+        const current = selectedNote();
+        if (current && isBlankNewNote(current)) {
+          await discardBlankNote(current);
+        } else {
+          await flushNoteSave();
+        }
         const result = await requestNotes("create", {});
         notes.unshift(result.note);
+        createdNotes.set(String(result.note.id), { title: result.note.title, body: result.note.body });
         selectedNoteId = result.note.id;
         showNoteMessage(message, "");
         renderAll();
@@ -327,7 +396,12 @@ function initNotesDashboard() {
   if (deleteButton) {
     deleteButton.addEventListener("click", async () => {
       const note = selectedNote();
-      if (!note || !window.confirm(`Delete "${note.title || "this note"}"?`)) return;
+      if (!note) return;
+      if (isBlankNewNote(note)) {
+        await discardBlankNote(note);
+        return;
+      }
+      if (!window.confirm(`Delete "${note.title || "this note"}"?`)) return;
 
       isBusy = true;
       updateControls();
@@ -350,8 +424,30 @@ function initNotesDashboard() {
     });
   }
 
+  const editorPanel = document.querySelector(".note-editor");
+  if (editorPanel) {
+    editorPanel.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && editorPanel.contains(next)) return;
+      // The Delete button discards a blank note itself, without a confirmation.
+      if (next instanceof Element && next.closest(".delete-note-btn")) return;
+
+      const note = selectedNote();
+      if (isBlankNewNote(note)) discardBlankNote(note).catch(() => {});
+    });
+  }
+
+  window.addEventListener("pagehide", discardBlankNoteOnUnload);
+
   if (logoutLink) {
     logoutLink.addEventListener("click", async (event) => {
+      const current = selectedNote();
+      if (current && isBlankNewNote(current)) {
+        event.preventDefault();
+        await discardBlankNote(current);
+        window.location.href = logoutLink.href;
+        return;
+      }
       if (!isDirty) return;
       event.preventDefault();
       try {

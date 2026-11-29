@@ -19,7 +19,7 @@
 
 const SESSION_COOKIE = 'memora_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
-const ASSET_VERSION = '3';
+const ASSET_VERSION = '4';
 const PBKDF2_ITERATIONS = 100000;
 const MAX_NOTE_BODY_BYTES = 1000000;
 
